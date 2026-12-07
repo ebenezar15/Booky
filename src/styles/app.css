@@ -994,3 +994,9 @@ a.btn { text-decoration: none; }
 .cp-item.on { background: color-mix(in srgb, var(--primary) 13%, transparent); }
 .cp-item.on .icon { color: var(--primary); }
 .cp-empty { padding: 18px; text-align: center; }
+.pa-text { font-family: var(--font-serif); font-size: 14.5px; line-height: 1.55; margin-top: 8px; color: var(--text-2); }
+.pa-mark { display: inline-block; margin: 0 6px; padding: 0 6px; border-radius: 6px; background: var(--primary); color: #fff; font-family: var(--font-ui); font-size: 12px; font-weight: 700; }
+.pa-join { color: var(--primary); font-family: var(--font-ui); font-size: 11.5px; font-weight: 700; }
+.pa-kind { font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #fff; background: var(--primary); border-radius: 6px; padding: 2px 7px; }
+.pa-speaker .pa-kind { background: #0891b2; }
+.pa-merge .pa-kind { background: #d97706; }

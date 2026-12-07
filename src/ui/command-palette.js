@@ -50,7 +50,7 @@ function actions(book) {
     { group: 'Write', title: 'Add a new chapter', icon: 'file-plus', run: async () => { const { addElement } = await import('../core/actions.js'); addElement('chapter'); setMode('write'); } },
     { group: 'Write', title: 'Notes to self & placeholders', icon: 'message-square-dashed', run: () => import('./writing-tools.js').then((m) => m.openMarkersPanel(book)) },
     { group: 'Write', title: 'Tracked changes — accept or reject', icon: 'file-diff', run: () => import('./track-ui.js').then((m) => m.openChangesPanel(book)) },
-    ...['Proofread', 'Punctuation', 'Consistency', 'Typography', 'Hand formatting', 'Style sheet', 'Readability', 'Repetition', 'Originality'].map((t) => ({ group: 'Review', title: `${t}${t === 'Proofread' ? ' the whole book' : ''}`, icon: 'spell-check', run: reviewTab(t) })),
+    ...['Proofread', 'Punctuation', 'Paragraphs', 'Consistency', 'Typography', 'Hand formatting', 'Style sheet', 'Readability', 'Repetition', 'Originality'].map((t) => ({ group: 'Review', title: `${t}${t === 'Proofread' ? ' the whole book' : ''}`, icon: 'spell-check', run: reviewTab(t) })),
     ...['Design templates', 'Mix templates', 'My templates', 'Trim size & margins', 'Body text', 'Chapter headings', 'Running heads', 'Page numbers', 'Table of contents', 'Ebook options'].map((t) => ({ group: 'Format', title: t, icon: 'swatch-book', run: formatSection(t) })),
     { group: 'Format', title: 'Import fonts…', icon: 'plus', run: () => import('./font-import.js').then((m) => m.importFontsFlow()) },
     { group: 'Cover', title: 'Use a finished cover (import)', icon: 'upload', run: coverSection('Use a finished cover') },

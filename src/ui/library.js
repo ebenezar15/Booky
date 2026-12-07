@@ -346,6 +346,7 @@ export function importFlow(accept = IMPORT_ACCEPT, targetBook = null, onDone) {
     m.close();
     toast('Manuscript imported', 'success');
     location.hash = `#/book/${book.id}`;
+    paragraphCheckAfterImport(els, book);
   });
 
   const zone = h('div.dropzone', {
@@ -362,4 +363,26 @@ export function importFlow(accept = IMPORT_ACCEPT, targetBook = null, onDone) {
     body: [zone, status, opts, preview],
     footer: [btn('Cancel', { onClick: () => m.close() }), importBtn],
   });
+}
+
+/** After an import: if paragraphs look too long, too fragmented, or hold two speakers, offer the Paragraphs check. */
+async function paragraphCheckAfterImport(els, book) {
+  const [{ paragraphAdvice }, { proseParagraphs }] = await Promise.all([import('../lang/paragraphs.js'), import('./paragraph-tab.js')]);
+  let n = 0;
+  for (const el of els) {
+    const t = document.createElement('template');
+    t.innerHTML = el.content || '';
+    n += paragraphAdvice(proseParagraphs(t.content).map((p) => p.textContent), { lang: book.meta.language || 'en', genre: book.meta.genre || '' }).length;
+  }
+  if (!n) return;
+  setTimeout(() => {
+    const pm = modal({ title: 'Paragraph check', width: 460,
+      body: [h('p', `Booky looked at the paragraphs in your manuscript and has ${n} suggestion${n === 1 ? '' : 's'}: long paragraphs that could be split where the scene or argument moves on, speakers sharing a paragraph, or short fragments that read better joined.`),
+        h('p.small.muted', 'You decide on each one, and every change can be undone.')],
+      footer: [btn('Later', { onClick: () => pm.close() }), btn('Review paragraphs', { kind: 'primary', icon: 'scissors', onClick: async () => {
+        pm.close();
+        (await import('./review.js')).showReviewTab('paras');
+        (await import('../core/store.js')).setMode('review');
+      } })] });
+  }, 1500);
 }

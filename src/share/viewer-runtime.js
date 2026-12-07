@@ -142,7 +142,8 @@
       '<div class="rv-title"><b>' + esc(P.bookTitle) + '</b><small>Review copy for ' + esc(P.reviewer.name) + '</small></div>' +
       '<div class="rv-actions"><button class="rv-icon" id="rv-smaller" title="Smaller text">A−</button><button class="rv-icon" id="rv-bigger" title="Larger text">A+</button>' +
       '<button class="rv-icon" id="rv-theme" title="Light / sepia / dark">☾</button>' +
-      '<button class="rv-btn" id="rv-overall">★ Overall review</button><button class="rv-btn primary" id="rv-send">Send to author</button></div></header>' +
+      '<button class="rv-btn rv-notes-btn" id="rv-notes-btn" title="My notes">✎ <span id="rv-notes-n">0</span></button>' +
+      '<button class="rv-btn" id="rv-overall" title="Overall review">★ <span class="rv-wide">Overall review</span></button><button class="rv-btn primary" id="rv-send">Send<span class="rv-wide"> to author</span></button></div></header>' +
       '<div class="rv-body"><nav class="rv-toc" id="rv-toc"></nav><main class="rv-main" id="rv-main"><div class="rv-help">Select any text to highlight it or add a comment, question or suggested edit. Your notes are shown in <span class="rv-me-dot"></span> your colour.</div><article class="rv-article" id="rv-article"></article></main>' +
       '<aside class="rv-side"><div class="rv-side-head"><b>My notes</b><span id="rv-count"></span></div><div id="rv-list"></div></aside></div>' +
       '<div class="rv-sel" id="rv-sel"></div><div class="rv-pop" id="rv-pop"></div><div id="rv-toast" class="rv-toast"></div>';
@@ -150,6 +151,7 @@
     var art = $('#rv-article');
     art.style.backgroundImage = watermark(P.reviewer.email + ' · ' + P.bookTitle);
     art.innerHTML = P.sections.map(function (s) { return s.html; }).join('');
+    if (P.message) $('#rv-main').insertBefore(el('div', { class: 'rv-message' }, '<b>A note from ' + esc(P.authorName || P.author || 'the author') + '</b><p>' + esc(P.message).replace(/\n/g, '<br>') + '</p>'), art);
     $('#rv-toc').innerHTML = '<b>Contents</b>' + P.sections.filter(function (s) { return s.title; }).map(function (s) { return '<a href="#' + s.anchor + '">' + esc(s.title) + '</a>'; }).join('');
     $('#rv-toc').addEventListener('click', function (e) { var a = e.target.closest('a'); if (!a) return; e.preventDefault(); var t = document.getElementById(a.getAttribute('href').slice(1)); if (t) t.scrollIntoView({ behavior: 'smooth' }); document.body.classList.remove('rv-toc-open'); });
     $('#rv-toc-btn').onclick = function () { document.body.classList.toggle('rv-toc-open'); };
@@ -159,6 +161,8 @@
     var themes = ['light', 'sepia', 'dark'], ti = 0;
     $('#rv-theme').onclick = function () { ti = (ti + 1) % 3; document.documentElement.dataset.rv = themes[ti]; };
     $('#rv-overall').onclick = overallDialog;
+    $('#rv-notes-btn').onclick = function () { document.body.classList.toggle('rv-notes-open'); };
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { $('#rv-pop').classList.remove('show'); $('#rv-sel').classList.remove('show'); document.body.classList.remove('rv-notes-open'); } });
     $('#rv-send').onclick = send;
     art.addEventListener('mouseup', onSelect);
     art.addEventListener('touchend', function () { setTimeout(onSelect, 50); });
@@ -171,6 +175,7 @@
   // ---------- text offsets ----------
   function textNodes(root) { var out = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while (w.nextNode()) out.push(w.currentNode); return out; }
   function contentOf(elId) { return document.querySelector('section[data-el="' + elId + '"]'); }
+  function textOffset(root, node, off) { try { var pre = document.createRange(); pre.setStart(root, 0); pre.setEnd(node, off); return pre.toString().length; } catch (e) { return -1; } }
   function offsetIn(root, node, off) { var n = 0, list = textNodes(root); for (var i = 0; i < list.length; i++) { if (list[i] === node) return n + off; n += list[i].data.length; } return -1; }
 
   function onSelect() {
@@ -178,19 +183,26 @@
     var bar = $('#rv-sel');
     if (!sel.rangeCount || sel.isCollapsed) { bar.classList.remove('show'); return; }
     var r = sel.getRangeAt(0);
-    var sec = (r.commonAncestorContainer.nodeType === 1 ? r.commonAncestorContainer : r.commonAncestorContainer.parentNode).closest('section[data-el]');
-    if (!sec) { bar.classList.remove('show'); return; }
-    var start = offsetIn(sec, r.startContainer, r.startOffset), end = offsetIn(sec, r.endContainer, r.endOffset);
-    if (r.startContainer.nodeType !== 3 || r.endContainer.nodeType !== 3 || start < 0 || end <= start) { bar.classList.remove('show'); return; }
+    var startEl = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode;
+    var sec = startEl.closest('section[data-el]') || (startEl.querySelector && startEl.querySelector('section[data-el]'));
+    if (!sec || !$('#rv-article').contains(sec)) { bar.classList.remove('show'); return; }
+    // positions as text offsets, whatever the selection ends on (a triple-click ends on the next paragraph);
+    // a selection running into the next chapter stops at the end of this one
     var text = sec.textContent;
+    var start = textOffset(sec, r.startContainer, r.startOffset);
+    var end = sec.contains(r.endContainer) ? textOffset(sec, r.endContainer, r.endOffset) : text.length;
+    while (start < end && /\s/.test(text[start])) start++;
+    while (end > start && /\s/.test(text[end - 1])) end--;
+    if (start < 0 || end <= start) { bar.classList.remove('show'); return; }
     var pending = { elId: sec.getAttribute('data-el'), sectionTitle: sec.getAttribute('data-title') || '', offset: start, quote: text.slice(start, end), prefix: text.slice(Math.max(0, start - 40), start), suffix: text.slice(end, end + 40) };
     if (!pending.quote.trim()) return;
     var rect = r.getBoundingClientRect();
     bar.innerHTML = HL.map(function (c) { return '<button class="rv-sw" data-c="' + c + '" style="background:' + c + '" title="Highlight"></button>'; }).join('') +
       '<span class="rv-sep"></span><button data-t="comment">💬 Comment</button><button data-t="suggestion">✎ Suggest</button><button data-t="question">? Ask</button><button data-t="error">⚠ Error</button><button data-t="praise">♥ Like</button>';
-    bar.style.left = Math.max(8, Math.min(innerWidth - 470, rect.left + rect.width / 2 - 230)) + 'px';
-    bar.style.top = Math.max(60, rect.top - 52) + 'px';
     bar.classList.add('show');
+    var bw = bar.offsetWidth, bh = bar.offsetHeight;
+    bar.style.left = Math.max(8, Math.min(innerWidth - bw - 8, rect.left + rect.width / 2 - bw / 2)) + 'px';
+    bar.style.top = (rect.top - bh - 8 > 62 ? rect.top - bh - 8 : Math.min(innerHeight - bh - 8, rect.bottom + 8)) + 'px';
     bar.onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
       bar.classList.remove('show');
@@ -228,6 +240,7 @@
     var pop = $('#rv-pop');
     pop.classList.add('show');
     var top = rect.bottom + 10; if (top + pop.offsetHeight > innerHeight - 10) top = Math.max(60, rect.top - pop.offsetHeight - 10);
+    top = Math.max(60, Math.min(innerHeight - pop.offsetHeight - 8, top));
     pop.style.left = Math.max(8, Math.min(innerWidth - pop.offsetWidth - 8, rect.left)) + 'px';
     pop.style.top = top + 'px';
   }
@@ -275,12 +288,13 @@
     var order = {}; P.sections.forEach(function (s, i) { order[s.id] = i; });
     var items = store.comments.slice().sort(function (a, b) { return (order[a.elId] - order[b.elId]) || (a.offset - b.offset); });
     $('#rv-count').textContent = items.length ? items.length + ' note' + (items.length === 1 ? '' : 's') : '';
+    if ($('#rv-notes-n')) $('#rv-notes-n').textContent = items.length;
     list.innerHTML = items.length ? items.map(function (c) {
       return '<button class="rv-note" data-id="' + c.id + '"><small>' + esc(c.sectionTitle) + ' · ' + TYPES[c.type] + '</small><span class="rv-q">“' + esc(c.quote.length > 90 ? c.quote.slice(0, 90) + '…' : c.quote) + '”</span>' +
         (c.suggestion != null ? '<span class="rv-s">→ ' + esc(c.suggestion) + '</span>' : '') + (c.note ? '<span>' + esc(c.note) + '</span>' : '') + '</button>';
     }).join('') : '<p class="rv-muted rv-small">No notes yet. Select text in the book to start.</p>';
     list.querySelectorAll('.rv-note').forEach(function (b) {
-      b.onclick = function () { var m = document.querySelector('mark[data-id="' + b.dataset.id + '"]'); if (m) { m.scrollIntoView({ behavior: 'smooth', block: 'center' }); m.classList.add('rv-flash'); setTimeout(function () { m.classList.remove('rv-flash'); }, 1400); } };
+      b.onclick = function () { document.body.classList.remove('rv-notes-open'); var m = document.querySelector('mark[data-id="' + b.dataset.id + '"]'); if (m) { m.scrollIntoView({ behavior: 'smooth', block: 'center' }); m.classList.add('rv-flash'); setTimeout(function () { m.classList.remove('rv-flash'); }, 1400); } };
     });
   }
 
@@ -290,8 +304,7 @@
     pop.innerHTML = '<b>Overall review</b><div class="rv-stars">' + [1, 2, 3, 4, 5].map(function (n) { return '<button data-n="' + n + '" class="' + (n <= o.rating ? 'on' : '') + '">★</button>'; }).join('') + '</div>' +
       '<label>Your thoughts on the whole book<textarea id="rv-ov" rows="7" placeholder="What worked, what didn’t, what you’d change…">' + esc(o.text) + '</textarea></label>' +
       '<div class="rv-row"><span style="flex:1"></span><button class="rv-btn" id="rv-cancel">Close</button><button class="rv-btn primary" id="rv-save">Save</button></div>';
-    var r = $('#rv-overall').getBoundingClientRect();
-    placePop({ left: r.left - 260, bottom: r.bottom, top: r.top });
+    centerPop();
     pop.querySelectorAll('.rv-stars button').forEach(function (b) { b.onclick = function () { o.rating = +b.dataset.n; pop.querySelectorAll('.rv-stars button').forEach(function (x) { x.classList.toggle('on', +x.dataset.n <= o.rating); }); }; });
     $('#rv-cancel').onclick = function () { pop.classList.remove('show'); };
     $('#rv-save').onclick = function () { o.text = $('#rv-ov').value.trim(); save(); pop.classList.remove('show'); toast('Overall review saved'); };
@@ -314,9 +327,14 @@
       '<p>Attach it to an email to the author' + (P.authorEmail ? ' (<b>' + esc(P.authorEmail) + '</b>)' : '') + '.</p>' +
       '<div class="rv-row"><span style="flex:1"></span><button class="rv-btn" id="rv-cancel">Close</button>' + (P.authorEmail ? '<a class="rv-btn primary" href="' + mail + '">Write the email</a>' : '') + '</div>' +
       '<p class="rv-small rv-muted">You can keep reviewing and send again later — the author’s copy updates with your latest notes.</p>';
-    var r = $('#rv-send').getBoundingClientRect();
-    placePop({ left: r.right - 360, bottom: r.bottom, top: r.top });
+    centerPop();
     $('#rv-cancel').onclick = function () { pop.classList.remove('show'); };
+  }
+  function centerPop() {
+    var pop = $('#rv-pop');
+    pop.classList.add('show');
+    pop.style.left = Math.max(8, (innerWidth - pop.offsetWidth) / 2) + 'px';
+    pop.style.top = '76px';
   }
 
   async function sendOnline(out) {
@@ -332,9 +350,8 @@
         '<div class="rv-row"><button class="rv-btn" id="rv-file">Save as file</button><span style="flex:1"></span><button class="rv-btn primary" id="rv-cancel">Close</button></div>';
       $('#rv-file').onclick = function () { var o = ONLINE; ONLINE = null; send(); ONLINE = o; };
     }
-    b.disabled = false; b.textContent = 'Send to author';
-    var r = b.getBoundingClientRect();
-    placePop({ left: r.right - 360, bottom: r.bottom, top: r.top });
+    b.disabled = false; b.innerHTML = 'Send<span class="rv-wide"> to author</span>';
+    centerPop();
     $('#rv-cancel').onclick = function () { pop.classList.remove('show'); };
   }
 

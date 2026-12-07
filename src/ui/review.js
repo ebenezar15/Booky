@@ -11,10 +11,13 @@ import { similarSentences, repeatedPhrases, sentenceOpeners, echoes, textMetrics
 import { findMatches } from '../editor/find.js';
 import { db } from '../core/db.js';
 import { readManuscript } from '../import/importer.js';
+import { paragraphsTab } from './paragraph-tab.js';
 import { consistencyTab, scriptCheckTab, punctuationTab, typographyTab, directFormattingTab, styleSheetTab } from './editing-tools.js';
 import { supportsIndicChecks } from '../core/typography.js';
 
 let lastTab = 'proof';
+/** Open Review on a given tab next time (e.g. Paragraphs after an import). */
+export const showReviewTab = (t) => { lastTab = t; };
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 // Boilerplate pages (copyright, title…) are spell-checked but excluded from style and readability analysis.
@@ -62,7 +65,7 @@ export function renderReview(host) {
   const head = h('div.plan-head',
       iconBtn('panel-left', 'Toggle manuscript panel (Ctrl \\)', () => import('./workspace.js').then((m) => m.toggleBinder()), { cls: 'narrow-only' }),
     h('h2', 'Review'),
-    segmented([['proof', 'Proofread'], ['punct', 'Punctuation'], ['consist', 'Consistency'], ...(supportsIndicChecks(book.meta.language) ? [['script', 'Script check']] : []), ['typo', 'Typography'], ['format', 'Hand formatting'], ['sheet', 'Style sheet'], ['read', 'Readability'], ['repeat', 'Repetition'], ['orig', 'Originality']], tab, (v) => { tab = lastTab = v; run(); }),
+    segmented([['proof', 'Proofread'], ['punct', 'Punctuation'], ['paras', 'Paragraphs'], ['consist', 'Consistency'], ...(supportsIndicChecks(book.meta.language) ? [['script', 'Script check']] : []), ['typo', 'Typography'], ['format', 'Hand formatting'], ['sheet', 'Style sheet'], ['read', 'Readability'], ['repeat', 'Repetition'], ['orig', 'Originality']], tab, (v) => { tab = lastTab = v; run(); }),
     h('span.grow'),
     btn('Re-run', { icon: 'refresh-cw', kind: 'ghost', onClick: () => run() }));
   add(wrap, head, body);
@@ -74,6 +77,7 @@ export function renderReview(host) {
     if (tab === 'consist') consistencyTab(body, book, run);
     if (tab === 'script') scriptCheckTab(body, book, run);
     if (tab === 'punct') punctuationTab(body, book, run);
+    if (tab === 'paras') paragraphsTab(body, book, run);
     if (tab === 'typo') typographyTab(body, book, run);
     if (tab === 'format') directFormattingTab(body, book, run);
     if (tab === 'sheet') styleSheetTab(body, book);

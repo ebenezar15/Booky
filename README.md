@@ -6,6 +6,10 @@ It takes ideas from Atticus, Reedsy Studio, Scrivener and InDesign and puts them
 
 ---
 
+## New in 2.3
+- **Paragraph advisor** (Review → Paragraphs): Booky reads each paragraph's length, how the wording carries on from sentence to sentence, transition words ("The next morning", "However") and dialogue, then suggests where a long paragraph should **split**, where a **new speaker** should start a new paragraph, and which short fragments could be **joined**. One click applies it (formatting kept), and every change can be undone. After you import a manuscript, Booky offers this check automatically.
+- **Feedback fixes**: review copies now really expire; triple-click selects a paragraph to comment on; the reviewer's toolbar, popups and notes list fit phones and tablets (the notes open as a drawer, ✎ button); Escape closes popups; your message to the reviewer shows at the top of their copy; "Show passcode" has a Copy button; book titles no longer show {{author}} placeholders.
+
 ## New in 2.2
 - **A real grammar engine**: Harper (offline, by Automattic) now checks English alongside Booky's own rules — agreement (“I has”), word choice (“could of”, “their/there”, “its/it’s”, “too/to”), articles, repeated words. It underlines as you write, runs in Review → Proofread, and powers the Writing assistant's fixes.
 - **AI rewrite (optional)**: with your own Anthropic key, Claude rewrites a passage in any language — eight modes plus your own instruction, three versions to choose from.
@@ -69,6 +73,8 @@ The app is that one file. Fonts, the English dictionary and every library are bu
   - Change them from the 🎨 button.
 
 ### 🛟 Keep your work safe
+> **Two computers?** Booky has no live sync. Point Settings → Backups at a folder inside Dropbox, OneDrive, iCloud Drive or Google Drive on both computers, and open the newest `.booky` backup on the other machine (or carry a *Download backup* file). Work on one computer at a time.
+
 - **Automatic folder backups** (Settings → Backups): choose a folder — ideally one that is itself backed up, like Dropbox, OneDrive, iCloud Drive or a USB stick.
   - Booky writes a dated `.booky` copy of each book you edit there every 30 minutes of editing and when you close it, and keeps the newest 10 per book (you can change the number).
   - Works in the desktop app and in Chrome and Edge. Browsers ask you to allow the folder again after a restart; Booky shows a one-click *Allow* bar.
@@ -181,6 +187,7 @@ API keys are stored only on this computer (Settings → Voice & translation) and
 
 ### 🔬 Review (whole book)
 - **Proofread**: every chapter checked for spelling, grammar, punctuation and style, with a proofreading score. Click any card to jump to that sentence in the editor. **Auto-fix safe issues** corrects unambiguous mistakes (double spaces, repeated words, a/an, "could of"…) and saves a snapshot first.
+- **Paragraphs**: suggests splits for long paragraphs (fiction: over ~130 words; non-fiction: ~170), a new paragraph when a second speaker starts talking, and joins for runs of short fragments that carry the same thought — judged by length, continuity (shared wording between sentences) and context (transitions, dialogue). *Split here*, *Join these*, *Show* and *Keep as is*, with undo.
 - **Readability**: a 0–100 readability score, Flesch reading ease, grade level, words per sentence, passive voice, adverbs, long sentences and dialogue share, with plain-language suggestions. Each chapter is scored separately.
 - **Repetition**: similar or duplicate sentences anywhere in the book, repeated phrases, runs of sentences that start the same way, and echo words used twice within a few lines.
 - **Originality (plagiarism check)**: compares your manuscript, 7+ words at a time, with famous passages and quotations, your other Booky projects, and any reference texts you add (paste or import .docx/.txt/.md/.html). It reports an originality percentage and every matching passage. This runs offline, so it cannot search the internet; a **Search online** button checks a suspicious passage on the web when you are connected.

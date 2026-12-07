@@ -3,7 +3,10 @@
 import { h, icon, btn, iconBtn, clear, add, field, input, textarea, select, segmented, modal, toast, confirmDialog, pickFile, downloadBlob, slugify, readAsText, timeAgo, color } from './dom.js';
 import { state, on, touch, setApp } from '../core/store.js';
 import { ensureReviews, addReviewer, importReviewFile, orderedComments, COMMENT_TYPES } from '../core/feedback.js';
-import { displayTitle, escapeHtml } from '../core/model.js';
+import { displayTitle as rawTitle, escapeHtml, fillPlaceholders } from '../core/model.js';
+
+// "Also by {{author}}" reads as "Also by Jane Writer" here, as it does in the book
+const displayTitle = (book, el) => fillPlaceholders(rawTitle(book, el), book).replace(/<[^>]+>/g, '');
 import { makePasscode } from '../share/crypto.js';
 import { reviewerById, goToComment, setStatus, applySuggestion, goNext } from './feedback-actions.js';
 
@@ -211,7 +214,13 @@ ${(() => { let last = null, out = ''; for (const c of rows) { const el = book.el
           r.lastImport ? ` · comments received ${timeAgo(r.lastImport)}` : ''),
         h('div.row', { style: { flexWrap: 'wrap' } },
           btn(r.copies?.length ? 'New review copy' : 'Create review copy', { icon: 'lock', kind: 'primary', cls: 'btn-sm', onClick: () => shareDialog(r) }),
-          r.copies?.length ? btn('Show passcode', { cls: 'btn-sm', kind: 'ghost', onClick: () => toast(`Passcode for ${r.name}: ${r.copies[r.copies.length - 1].passcode}`, 'info', 8000) }) : null,
+          r.copies?.length ? btn('Show passcode', { cls: 'btn-sm', kind: 'ghost', onClick: () => {
+            const code = r.copies[r.copies.length - 1].passcode;
+            const pm = modal({ title: `Passcode for ${r.name}`, width: 420,
+              body: [h('p.small.muted', { style: { marginTop: 0 } }, `With ${r.email}, this opens their latest review copy. Send it separately from the copy or link.`),
+                h('div.row', h('code.fb-pass', code), btn('Copy', { cls: 'btn-sm', onClick: () => navigator.clipboard?.writeText(code).then(() => toast('Passcode copied', 'success')) }))],
+              footer: [btn('Done', { kind: 'primary', onClick: () => pm.close() })] });
+          } }) : null,
           (() => {
             const last = r.copies?.[r.copies.length - 1];
             if (!last?.cloudId) return null;
