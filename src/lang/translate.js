@@ -62,11 +62,17 @@ async function browserTranslator(source, target, onStatus) {
   const opts = { sourceLanguage: baseCode(source), targetLanguage: baseCode(target) };
   const a = await withTimeout(T.availability(opts), 8000, 'The built-in translator');
   if (a === 'unavailable') throw new Error(`The built-in translator can’t translate ${langInfo(source).name} → ${langInfo(target).name}.`);
-  // A language pack may need downloading first (shown as progress); give it a few minutes.
-  return withTimeout(T.create({
-    ...opts,
-    monitor(m) { m.addEventListener('downloadprogress', (e) => onStatus?.(`Downloading language pack… ${Math.round(e.loaded * 100)}%`)); },
-  }), a === 'available' ? 20000 : 300000, 'The built-in translator');
+  // A language pack may need downloading first (shown as progress). Allow a few minutes while it moves,
+  // but give up after 45 s with no progress at all (offline, or blocked), and fall back to MyMemory.
+  if (a !== 'available') onStatus?.('Getting the built-in translator ready (a one-time language download)…');
+  let last = Date.now(), timer;
+  const stalled = new Promise((_, rej) => { timer = setInterval(() => { if (Date.now() - last > 45000) rej(new Error('The language download is not progressing')); }, 3000); });
+  try {
+    return await withTimeout(Promise.race([T.create({
+      ...opts,
+      monitor(m) { m.addEventListener('downloadprogress', (e) => { last = Date.now(); onStatus?.(`Downloading language pack… ${Math.round(e.loaded * 100)}%`); }); },
+    }), stalled]), a === 'available' ? 20000 : 300000, 'The built-in translator');
+  } finally { clearInterval(timer); }
 }
 
 let browserCache = null;

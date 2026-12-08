@@ -6,6 +6,9 @@ It takes ideas from Atticus, Reedsy Studio, Scrivener and InDesign and puts them
 
 ---
 
+## New in 2.3.1
+- Fixes from a full test of every screen: zero counts show again; a manuscript's own title line ("# My Book", Word's Title style) becomes the book title on import; on phones the chapter drawer closes when you pick a chapter, the toolbar is one swipeable row and nothing runs off the screen; Find & replace no longer covers toolbar buttons and Escape closes it; no grammar underlines inside {{placeholders}}; clearer cover layer names; the desktop PDF dialog lists the recommended vector PDF first; book translation falls back to MyMemory instead of waiting minutes when the built-in translator can't download.
+
 ## New in 2.3
 - **Paragraph advisor** (Review → Paragraphs): Booky reads each paragraph's length, how the wording carries on from sentence to sentence, transition words ("The next morning", "However") and dialogue, then suggests where a long paragraph should **split**, where a **new speaker** should start a new paragraph, and which short fragments could be **joined**. One click applies it (formatting kept), and every change can be undone. After you import a manuscript, Booky offers this check automatically.
 - **Feedback fixes**: review copies now really expire; triple-click selects a paragraph to comment on; the reviewer's toolbar, popups and notes list fit phones and tablets (the notes open as a drawer, ✎ button); Escape closes popups; your message to the reviewer shows at the top of their copy; "Show passcode" has a Copy button; book titles no longer show {{author}} placeholders.

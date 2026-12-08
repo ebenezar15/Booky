@@ -46,14 +46,8 @@ export async function exportPdfDialog(book, { onlyId = null, quality = 'print' }
   body.style.textAlign = 'left';
   add(body,
     h('p', h('b', `${r.pages} pages typeset at ${t.w} × ${t.h} in${book.format.bleed ? ` + ${book.format.bleedSize} in bleed` : ''}.`)),
-    h('div.pdf-option',
-      h('h4', '1 · Image-based PDF (proof / fallback)'),
-      isComplexScript(book.meta.language) ? h('div.notice.notice-error', icon('triangle-alert', 16), h('span', h('b', `${langInfo(book.meta.language).name} text can come out broken in an image-based PDF. `), 'Use the vector PDF for printing.')) : null,
-      h('p.small.muted', 'One click, saves straight to your Downloads folder. Each page is a high-resolution image (image-based PDF) — good for proofs and sharing. For printing, the vector PDF has sharper text' + (globalThis.bookyDesktop ? '.' : ' (option 2).')),
-      field('Quality', select(Object.entries(PDF_QUALITY).map(([k, v]) => [k, v.label]), q, (v) => { q = v; })),
-      download, progress, status),
     globalThis.bookyDesktop ? h('div.pdf-option.pdf-best',
-      h('h4', '★ Save a print-ready vector PDF'),
+      h('h4', '★ 1 · Print-ready vector PDF (recommended)'),
       h('p.small.muted', 'Sharpest text with embedded fonts, exact trim size — the best file for KDP, IngramSpark and printers. Identical on Windows and Mac.'),
       (() => {
         const st = h('p.small.muted');
@@ -71,6 +65,12 @@ export async function exportPdfDialog(book, { onlyId = null, quality = 'print' }
         } });
         return [b, st];
       })()) : null,
+    h('div.pdf-option',
+      h('h4', `${globalThis.bookyDesktop ? '2' : '1'} · Image-based PDF (proof / fallback)`),
+      isComplexScript(book.meta.language) ? h('div.notice.notice-error', icon('triangle-alert', 16), h('span', h('b', `${langInfo(book.meta.language).name} text can come out broken in an image-based PDF. `), 'Use the vector PDF for printing.')) : null,
+      h('p.small.muted', 'One click, saves straight to your Downloads folder. Each page is a high-resolution image (image-based PDF) — good for proofs and sharing. For printing, the vector PDF has sharper text' + (globalThis.bookyDesktop ? '.' : ' (option 2).')),
+      field('Quality', select(Object.entries(PDF_QUALITY).map(([k, v]) => [k, v.label]), q, (v) => { q = v; })),
+      download, progress, status),
     h('div.pdf-option',
       h('h4', `${globalThis.bookyDesktop ? '3' : '2'} · Vector PDF via the print dialog`),
       h('p.small.muted', 'Choose “Save as PDF”, Margins: Default, Scale: 100%, and turn on Background graphics. The paper size is set to your trim size and fonts are embedded.'),
