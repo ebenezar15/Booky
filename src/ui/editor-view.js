@@ -1,4 +1,5 @@
 // The writing surface: TipTap editor, formatting toolbar, live proofing.
+import { replacementLabel } from '../core/writing.js';
 import { Editor } from '@tiptap/core';
 import { Placeholder, Focus, CharacterCount } from '@tiptap/extensions';
 import Typography from '@tiptap/extension-typography';
@@ -567,7 +568,7 @@ export function renderEditor(host) {
         btn('Ignore', { cls: 'btn-sm', kind: 'ghost', onClick: () => { ignoreWord(issue.word); closeMenu(); editor.storage.proofing.schedule(10); } }),
       );
     } else {
-      (issue.replacements || []).forEach((r) => chips.appendChild(h(`button.chip${r === '' ? '.strike' : ''}`, { type: 'button', on: { click: () => apply(r) } }, r === '' ? editor.state.doc.textBetween(issue.from, issue.to) : r)));
+      (issue.replacements || []).forEach((r) => chips.appendChild(h(`button.chip${r === '' ? '.strike' : ''}`, { type: 'button', on: { click: () => apply(r) } }, r === '' ? editor.state.doc.textBetween(issue.from, issue.to) : replacementLabel(r))));
       if (issue.sentence) add(actions, btn('Rephrase sentence', { icon: 'wand-sparkles', cls: 'btn-sm', kind: 'ghost', onClick: () => openRephrase({ from: issue.sentenceFrom, to: issue.sentenceTo }) }));
       add(actions, btn('Dismiss', { cls: 'btn-sm', kind: 'ghost', onClick: () => { dismissed.add(`${issue.rule}:${editor.state.doc.textBetween(issue.from, issue.to)}`); closeMenu(); editor.storage.proofing.schedule(10); } }));
     }
@@ -594,7 +595,7 @@ export function renderEditor(host) {
       const other = issues.filter((i) => i.kind !== 'spelling');
       other.slice(0, 2).forEach((i) => {
         items.push({ header: i.title });
-        (i.replacements || []).slice(0, 3).forEach((r) => items.push({ label: r === '' ? `Remove “${editor.state.doc.textBetween(i.from, i.to)}”` : r, icon: 'wand-sparkles', onClick: () => editor.chain().focus().insertContentAt({ from: i.from, to: i.to }, r).run() }));
+        (i.replacements || []).slice(0, 3).forEach((r) => items.push({ label: r === '' ? `Remove “${editor.state.doc.textBetween(i.from, i.to)}”` : replacementLabel(r), icon: 'wand-sparkles', onClick: () => editor.chain().focus().insertContentAt({ from: i.from, to: i.to }, r).run() }));
       });
       if (other.length) items.push({ divider: true });
       // word under cursor → synonyms
@@ -738,9 +739,8 @@ export function renderEditor(host) {
       refresh();
     };
     q.addEventListener('input', () => { query = q.value; idx = 0; refresh(); });
-    q.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(e.shiftKey ? -1 : 1); if (e.key === 'Escape') close(); });
+    q.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(e.shiftKey ? -1 : 1); });
     r.addEventListener('input', () => { replace = r.value; });
-    r.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
     const optToggle = (key, label, title) => {
       const b = h('button.filter-pill', { type: 'button', title, on: { click: () => { opts[key] = !opts[key]; b.classList.toggle('on', opts[key]); refresh(); } } }, label);
       return b;
@@ -752,6 +752,10 @@ export function renderEditor(host) {
       h('div.opts', optToggle('caseSensitive', 'Aa', 'Match case'), optToggle('wholeWord', 'Whole word', 'Whole words only'), optToggle('regex', '.*', 'Regular expression'),
         select([['chapter', 'This chapter'], ['book', 'Whole book']], scope, (v) => { scope = v; refresh(); }, { style: 'height:26px;width:auto;font-size:12px' }),
         h('span.grow'), count));
+    // Escape anywhere in the bar closes it (not only in the text boxes)
+    findBar.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); close(); editor?.commands.focus(); } });
+    // sit just under the toolbar, which wraps to 2–3 rows in a narrow window, so no toolbar button is covered
+    findBar.style.top = `${toolbar.offsetHeight + 8}px`;
     center.appendChild(findBar);
     const sel = editor?.state.selection;
     if (sel && !sel.empty) { q.value = query = editor.state.doc.textBetween(sel.from, sel.to); refresh(); }
@@ -794,10 +798,10 @@ export function renderEditor(host) {
     add(status, ...[
       h('span', h('b', words.toLocaleString()), target ? ` / ${target.toLocaleString()}` : '', ' words'),
       selWords ? h('span', h('b', selWords), ' selected') : null,
-      h('span.divider'),
-      h('span', `${Math.max(1, Math.round(words / 238))} min read`),
-      h('span.divider'),
-      h('span', { title: 'Words written this session' }, icon('flame', 13), ' ', h('b', (sw >= 0 ? '+' : '') + sw.toLocaleString())),
+      h('span.divider.es-opt'),
+      h('span.es-opt', `${Math.max(1, Math.round(words / 238))} min read`),
+      h('span.divider.es-opt'),
+      h('span.es-opt', { title: 'Words written this session' }, icon('flame', 13), ' ', h('b', (sw >= 0 ? '+' : '') + sw.toLocaleString())),
       h('span.divider'),
       h('span', { title: 'Spelling · Grammar · Style issues in this chapter', style: { display: 'inline-flex', gap: '8px', cursor: 'pointer' }, on: { click: () => emit('show-tab', 'check') } },
         h('span', { style: { color: 'var(--spell)' } }, '● ', counts.spelling),

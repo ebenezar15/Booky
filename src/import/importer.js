@@ -7,6 +7,28 @@ import { markdownToHtml, textToHtml } from './text.js';
 
 export const IMPORT_ACCEPT = '.docx,.pages,.md,.markdown,.txt,.text,.html,.htm,.booky,.json,.fountain,.rtf';
 
+/**
+ * A manuscript's own title line: a Word "Title" paragraph, or a single top heading ("# My Book") above
+ * "## Chapter" headings. It becomes the book's title instead of an empty first chapter.
+ */
+export function extractBookTitle(html) {
+  const box = document.createElement('div');
+  box.innerHTML = html || '';
+  const first = [...box.children].find((n) => n.textContent.trim() || n.querySelector('img'));
+  if (!first || !/^H1$/.test(first.tagName)) return null;
+  const text = first.textContent.replace(/\s+/g, ' ').trim();
+  const isTitle = first.classList.contains('doc-title')
+    || (box.querySelectorAll('h1').length === 1 && box.querySelectorAll('h2').length >= 2);
+  if (!isTitle || !text || text.length > 150 || CHAPTER_RE.test(text)) return null;
+  first.remove();
+  return { title: text, html: box.innerHTML };
+}
+
+const withTitle = (fallback, html, extra = {}) => {
+  const t = extractBookTitle(html);
+  return t ? { title: t.title, html: t.html, ...extra } : { title: fallback, html, ...extra };
+};
+
 export async function readManuscript(file) {
   const name = file.name.toLowerCase();
   const title = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
@@ -28,7 +50,7 @@ export async function readManuscript(file) {
         'strike => s',
       ],
     });
-    return { title, html: res.value, warnings: res.messages };
+    return withTitle(title, res.value, { warnings: res.messages });
   }
   if (name.endsWith('.pages')) {
     const JSZip = (await import('jszip')).default;
@@ -37,17 +59,17 @@ export async function readManuscript(file) {
       throw new Error('This Pages document is saved as a package folder, which browsers can’t open. In Pages choose File → Save As… and untick “Save as package”, or File → Export To → Word, then import that.');
     }
     const { readPagesZip } = await import('./pages.js');
-    try { return { title, html: await readPagesZip(zip) }; } catch (e) {
+    try { return withTitle(title, await readPagesZip(zip)); } catch (e) {
       throw new Error(`${e.message} In Pages choose File → Export To → Word and import the .docx instead.`);
     }
   }
   const text = await readAsText(file);
   if (name.endsWith('.booky') || name.endsWith('.json')) return { title, project: JSON.parse(text) };
-  if (name.endsWith('.md') || name.endsWith('.markdown')) return { title, html: markdownToHtml(text) };
+  if (name.endsWith('.md') || name.endsWith('.markdown')) return withTitle(title, markdownToHtml(text));
   if (name.endsWith('.html') || name.endsWith('.htm')) {
     const doc = new DOMParser().parseFromString(text, 'text/html');
     doc.querySelectorAll('script, style, meta, link, noscript, iframe, object').forEach((n) => n.remove());
-    return { title: doc.title || title, html: doc.body.innerHTML };
+    return withTitle(doc.title || title, doc.body.innerHTML);
   }
   if (name.endsWith('.rtf')) return { title, html: textToHtml(rtfToText(text)) };
   return { title, html: textToHtml(text) };

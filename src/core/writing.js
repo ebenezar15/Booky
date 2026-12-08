@@ -143,3 +143,13 @@ export function searchJump(cands, q, limit = 30) {
 
 /** Which top-level block of which page starts a printed page: pages = [{ page, elId, block }] → entry for page n. */
 export const pageTarget = (pages, n) => pages.find((p) => p.page === n) || null;
+
+/** How to show a suggested replacement that is only spacing (an empty chip looks broken). */
+export const replacementLabel = (r) => {
+  if (!/^\s+$/.test(r || '')) return r;
+  if (r === ' ') return '␣ one space';
+  if (r === ' ') return '␣ no-break space';
+  if (r === ' ' || r === ' ') return '␣ thin space';
+  if (r === '\n') return '↵ line break';
+  return '␣ space';
+};

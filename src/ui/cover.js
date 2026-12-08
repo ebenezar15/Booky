@@ -10,6 +10,17 @@ import { trimOf } from '../core/themes.js';
 
 let selectedLayer = 'title';
 
+// "{{title}}" → "Title · The Lighthouse Keeper" in the layer list (a raw placeholder reads like a glitch)
+const FIELD_NAMES = { title: 'Title', subtitle: 'Subtitle', author: 'Author', series: 'Series', titleUpper: 'Title', authorUpper: 'Author' };
+function layerName(l, book) {
+  const t = (l.text || '').trim();
+  if (!t) return `(${l.id})`;
+  const only = t.match(/^\{\{\s*(\w+)\s*\}\}$/);
+  const filled = t.replace(/\{\{\s*(\w+)\s*\}\}/g, (a, k) => book.meta[k.replace(/Upper$/, '')] || '').trim();
+  if (only) return `${FIELD_NAMES[only[1]] || only[1]} · ${filled || 'empty — set it in Book details'}`;
+  return filled || t;
+}
+
 export function renderCover(host) {
   const book = state.book;
   const c = () => book.cover;
@@ -222,7 +233,7 @@ export function renderCover(host) {
       ]],
       ['text', 'type', 'Text', [
         ...cov.layers.map((l) => h(`div.layer-row${l.id === layer?.id ? '.on' : ''}`, { on: { click: () => { selectedLayer = l.id; drawPane(); draw(); } } },
-          icon(l.kind === 'image' ? 'image' : 'type', 15), h('span', l.kind === 'image' ? 'Image' : (l.text || `(${l.id})`)),
+          icon(l.kind === 'image' ? 'image' : 'type', 15), h('span', l.kind === 'image' ? 'Image' : layerName(l, book)),
           iconBtn(l.visible === false ? 'eye-off' : 'eye', 'Show / hide', (e) => { e.stopPropagation(); l.visible = l.visible === false; change(true); }, { size: 15 }),
           !['title', 'subtitle', 'author', 'tagline'].includes(l.id) ? iconBtn('trash', 'Delete layer', (e) => { e.stopPropagation(); cov.layers = cov.layers.filter((x) => x !== l); change(true); }, { size: 15 }) : null)),
         h('div.row', { style: { gap: '6px', margin: '4px 0 14px' } },

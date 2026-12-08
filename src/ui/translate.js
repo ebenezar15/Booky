@@ -25,7 +25,7 @@ export function translationSettingsPanel() {
     desktop ? h('div.section-title', { style: { marginTop: '4px' } }, 'Speech model (any language)') : null,
     desktop ? speechModelsPanel() : null,
     h('div.section-title', { style: { marginTop: '8px' } }, 'Translation'),
-    h('p.muted', 'Keys are saved only on this computer and are sent only to the service you choose. The built-in browser translator and manual mode need no key. Claude gives the most context-aware translations and several suggestions with explanations.'),
+    h('p.hint', { style: { marginTop: 0 } }, 'Keys are saved only on this computer and are sent only to the service you choose. The built-in browser translator and manual mode need no key. Claude gives the most context-aware translations and several suggestions with explanations.'),
     field('Anthropic API key (Claude)', input(k.claudeKey || '', (v) => setKeys({ claudeKey: v.trim() }), { type: 'password', placeholder: 'sk-ant-…', autocomplete: 'off' }),
       'Create one at console.anthropic.com → API keys. Usage is billed to your Anthropic account.'),
     field('Email for MyMemory (optional, free)', input(k.myMemoryEmail || '', (v) => setKeys({ myMemoryEmail: v.trim() }), { type: 'email', placeholder: 'you@example.com' }), 'Raises the free MyMemory limit from about 5,000 to 50,000 characters a day. Only sent to MyMemory.'),

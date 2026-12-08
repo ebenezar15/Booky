@@ -35,11 +35,12 @@ export function h(tag, props, ...children) {
   const m = tag.match(/^([a-z0-9-]+)?((?:[.#][\w-]+)*)$/i);
   const el = document.createElement(m?.[1] || 'div');
   (m?.[2]?.match(/[.#][\w-]+/g) || []).forEach((p) => (p[0] === '.' ? el.classList.add(p.slice(1)) : (el.id = p.slice(1))));
-  if (props && (typeof props !== 'object' || props instanceof Node || Array.isArray(props))) {
+  // a first child that isn't an attributes object (text, a number — 0 included — a node or a list)
+  if (props != null && props !== false && (typeof props !== 'object' || props instanceof Node || Array.isArray(props))) {
     children.unshift(props);
     props = null;
   }
-  if (props) {
+  if (props && typeof props === 'object') {
     for (const [k, v] of Object.entries(props)) {
       if (v == null || v === false) continue;
       if (k === 'on') for (const [e, fn] of Object.entries(v)) el.addEventListener(e, fn);

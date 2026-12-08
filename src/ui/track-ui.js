@@ -156,6 +156,13 @@ export async function importWordFile(book, f) {
   touch('elements'); touch('reviews');
   refreshEditor(book);
   emit('reviews');
+  if (!nChanges && !nComments && !lost) {
+    const none = modal({ title: 'Nothing new in this Word file', width: 480,
+      body: [h('p', `“${f.name}” has no tracked changes or new comments${dupes ? ` (${dupes} comment${dupes === 1 ? ' was' : 's were'} already here)` : ''}.`),
+        h('p.hint', 'Ask your editor to turn on Review → Track Changes in Word before editing, so their edits come back as suggestions you can accept or reject.')],
+      footer: [btn('OK', { kind: 'primary', onClick: () => none.close() })] });
+    return { nChanges, nComments, lost };
+  }
   modal({
     title: 'Word file imported', width: 520,
     body: [

@@ -12,6 +12,7 @@ import { findMatches } from '../editor/find.js';
 import { db } from '../core/db.js';
 import { readManuscript } from '../import/importer.js';
 import { paragraphsTab } from './paragraph-tab.js';
+import { replacementLabel } from '../core/writing.js';
 import { consistencyTab, scriptCheckTab, punctuationTab, typographyTab, directFormattingTab, styleSheetTab } from './editing-tools.js';
 import { supportsIndicChecks } from '../core/typography.js';
 
@@ -134,7 +135,7 @@ export function renderReview(host) {
           h('div.ic-text', mark(i.context, i.needle)),
           h('div.muted.small', i.message), chips);
         if (i.kind === 'spelling') suggest(i.word).then((s) => s.slice(0, 4).forEach((x) => chips.appendChild(h('span.chip', x))));
-        else (i.replacements || []).slice(0, 3).forEach((r) => chips.appendChild(h('span.chip', r || '(remove)')));
+        else (i.replacements || []).slice(0, 3).forEach((r) => chips.appendChild(h('span.chip', r ? replacementLabel(r) : '(remove)')));
         list.appendChild(card);
       }
     };

@@ -71,6 +71,9 @@ async function analyze(doc, settings) {
       if (hi) found = mergeIssues(found, hi.filter((x) => settings.style || x.kind !== 'style'));
     }
     if (settings.punct) found.push(...checkPunctuation(b.text, settings.lang, { skipEnglish: settings.grammar }).filter((is) => settings.punctStyle || is.kind !== 'style'));
+    // grammar and style rules don't apply inside {{placeholders}} ("{{copyrightHolder}}" is not a word)
+    const holes = [...b.text.matchAll(/\{\{[^{}]*\}\}/g)].map((m) => [m.index, m.index + m[0].length]);
+    if (holes.length) found = found.filter((is) => !holes.some(([s0, e0]) => is.start < e0 && is.end > s0));
     if (found.length) {
       for (const is of found) {
         if (dismissed.has(`${is.rule}:${b.text.slice(is.start, is.end)}`)) continue;

@@ -296,7 +296,7 @@ export function importFlow(accept = IMPORT_ACCEPT, targetBook = null, onDone) {
     const sum = importSummary(chunks);
     clear(preview).classList.remove('hidden');
     sum.forEach((s, i) => preview.appendChild(h('div', h('span', `${i + 1}. ${s.title}`), h('span.muted', `${s.type} · ${s.words.toLocaleString()} words`))));
-    status.textContent = `Found ${chunks.length} section${chunks.length === 1 ? '' : 's'}.`;
+    status.textContent = `${targetBook ? '' : `Book title: “${parsed.title}”. `}Found ${chunks.length} section${chunks.length === 1 ? '' : 's'}.`;
     importBtn.disabled = !chunks.length;
   }
 

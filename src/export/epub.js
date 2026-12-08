@@ -223,7 +223,7 @@ ${m.publisher ? `<dc:publisher>${escapeHtml(m.publisher)}</dc:publisher>` : ''}
 ${m.year ? `<dc:date>${escapeHtml(m.year)}</dc:date>` : ''}
 ${m.description ? `<dc:description>${escapeHtml(m.description)}</dc:description>` : ''}
 ${(m.keywords || '').split(',').map((k) => k.trim()).filter(Boolean).map((k) => `<dc:subject>${escapeHtml(k)}</dc:subject>`).join('')}
-<dc:rights>Copyright © ${escapeHtml(m.year || '')} ${escapeHtml(m.copyrightHolder || m.author || '')}. All rights reserved.</dc:rights>
+<dc:rights>${escapeHtml(['Copyright ©', m.year || String(new Date().getFullYear()), m.copyrightHolder || m.author || ''].filter(Boolean).join(' '))}. All rights reserved.</dc:rights>
 ${m.series ? `<meta property="belongs-to-collection" id="series">${escapeHtml(m.series)}</meta><meta refines="#series" property="collection-type">series</meta>${m.seriesNumber ? `<meta refines="#series" property="group-position">${escapeHtml(m.seriesNumber)}</meta>` : ''}` : ''}
 <meta property="dcterms:modified">${modified}</meta>
 ${a11y.meta}

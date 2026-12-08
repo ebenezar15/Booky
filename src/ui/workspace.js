@@ -147,6 +147,14 @@ export function renderWorkspace(root) {
     if (e.key !== 'Escape' || e.defaultPrevented || !narrow.matches || document.querySelector('.modal-overlay:not(.closing), .menu')) return;
     for (const [sel, key] of [['.binder', 'showBinder'], ['.inspector', 'showInspector']]) if (root.querySelector(`${sel}.open`)) { togglePanel(sel, key); e.preventDefault(); }
   };
+  // picking a chapter in the drawer closes it, so the chapter is in view (not hidden under the drawer)
+  const onPick = (e) => {
+    if (!narrow.matches || (e.type === 'keydown' && e.key !== 'Enter')) return;
+    const item = e.target.closest('.binder.open .binder-item');
+    if (item && !e.target.closest('button, input, .menu')) setTimeout(() => { if (root.querySelector('.binder.open')) togglePanel('.binder', 'showBinder'); }, 60);
+  };
+  root.addEventListener('click', onPick, true); // capture: the binder redraws on select
+  root.addEventListener('keydown', onPick, true);
   document.addEventListener('mousedown', onOutside);
   document.addEventListener('keydown', onEsc);
   cleanup.push(() => { document.removeEventListener('mousedown', onOutside); document.removeEventListener('keydown', onEsc); });

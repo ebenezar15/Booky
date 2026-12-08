@@ -274,7 +274,8 @@ export function fillPlaceholders(html, book) {
   return (html || '').replace(/<(p|li)\b[^>]*>[\s\S]*?<\/\1>/g, (para) => {
     const keys = [...para.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => m[1]);
     if (keys.length && keys.every((k) => k in map && !String(map[k] || '').trim())) return '';
-    return sub(para);
+    // "Copyright © 2026 by {{author}}" with no author yet: no dangling "by"
+    return sub(para.replace(/\s+by\s+\{\{\s*(\w+)\s*\}\}/g, (all, k) => (k in map && !String(map[k] || '').trim() ? '' : all)));
   }).replace(/\{\{\s*(\w+)\s*\}\}/g, (all, key) => (key in map ? escapeHtml(map[key] || '') : all));
 }
 
